@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - Tienda Online</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="catalogo-page">
+    <div class="catalogo-wrapper">
+        <header class="catalogo-header">
+            <div class="catalogo-titulo">
+                <h2>Panel de Administración</h2>
+                <p class="sesion-info">
+                    Administrador: <strong>{{ session.get('user_nombre', 'Admin') }}</strong>
+                    (ID #{{ session.get('user_id', '-') }})
+                    <span class="badge-rol">{{ session.get('user_rol', 'admin') }}</span>
+                </p>
+            </div>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('catalogo') }}" class="btn-nav">Ver Catálogo</a>
+                <a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Cerrar sesión</a>
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alertas-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="stats-grid">
+            <div class="stat-card">
+                <h3>Productos</h3>
+                <p class="stat-numero">{{ stats.total_productos if stats is defined and stats.total_productos is defined else (total_productos | default(0)) }}</p>
+                <a href="{{ url_for('admin_productos') }}" class="btn-nav btn-primary">Gestionar productos</a>
+            </div>
+
+            <div class="stat-card">
+                <h3>Categorías</h3>
+                <p class="stat-numero">{{ stats.total_categorias if stats is defined and stats.total_categorias is defined else (total_categorias | default(0)) }}</p>
+                <a href="{{ url_for('admin_categorias') }}" class="btn-nav btn-primary">Gestionar categorías</a>
+            </div>
+
+            <div class="stat-card">
+                <h3>Tallas y Colores (TyC)</h3>
+                <p class="stat-numero">{{ stats.total_tyc if stats is defined and stats.total_tyc is defined else (total_tyc | default(0)) }}</p>
+                <a href="{{ url_for('admin_tyc') }}" class="btn-nav btn-primary">Gestionar TyC</a>
+            </div>
+
+            <div class="stat-card">
+                <h3>Ventas</h3>
+                <p class="stat-numero">{{ stats.total_ventas if stats is defined and stats.total_ventas is defined else (total_ventas | default(0)) }}</p>
+                <a href="{{ url_for('admin_ventas') }}" class="btn-nav btn-primary">Ver ventas</a>
+            </div>
+
+            <div class="stat-card">
+                <h3>Pagos</h3>
+                <p class="stat-numero">{{ stats.total_pagos if stats is defined and stats.total_pagos is defined else (total_pagos | default(0)) }}</p>
+                <a href="{{ url_for('admin_pagos') }}" class="btn-nav btn-primary">Ver pagos</a>
+            </div>
+
+            <div class="stat-card">
+                <h3>Clientes</h3>
+                <p class="stat-numero">{{ stats.total_clientes if stats is defined and stats.total_clientes is defined else (total_clientes | default(0)) }}</p>
+                <a href="{{ url_for('admin_clientes') }}" class="btn-nav btn-primary">Ver clientes</a>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

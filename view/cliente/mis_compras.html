@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis Compras - Tienda Online</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="catalogo-page">
+    <div class="catalogo-wrapper">
+        <header class="catalogo-header">
+            <div class="catalogo-titulo">
+                <h2>Mis Compras</h2>
+                <p class="sesion-info">
+                    Cliente: <strong>{{ session.get('user_nombre', 'Usuario') }}</strong>
+                    <span class="badge-rol">{{ session.get('user_rol', 'cliente') }}</span>
+                </p>
+            </div>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('cliente_inicio') }}" class="btn-nav">Mi Cuenta</a>
+                <a href="{{ url_for('catalogo') }}" class="btn-nav btn-primary">Catálogo</a>
+                <a href="{{ url_for('ver_carrito') }}" class="btn-nav">
+                    Carrito ({{ session.get('carrito', {})|length }})
+                </a>
+                <a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Cerrar sesión</a>
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alertas-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="compras-resumen">
+            <div class="stat-card">
+                <h3>Compras realizadas</h3>
+                <p class="stat-numero">{{ compras|length }}</p>
+            </div>
+            <div class="stat-card">
+                <h3>Total gastado</h3>
+                <p class="stat-numero">${{ "%.2f"|format(total_gastado|float) }} MXN</p>
+            </div>
+        </section>
+
+        <table class="carrito-tabla compras-tabla">
+            <thead>
+                <tr>
+                    <th>Folio Venta</th>
+                    <th>Fecha Pedido</th>
+                    <th>Estado Pedido</th>
+                    <th>Método de Pago</th>
+                    <th>Estado Pago</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in compras %}
+                    <tr>
+                        <td><strong>{{ c.idventas }}</strong></td>
+                        <td>{{ c.fecha_pedido }}</td>
+                        <td>
+                            <span class="estado-badge estado-pedido">{{ c.estado_pedido }}</span>
+                        </td>
+                        <td>{{ c.metodo_pago or '-' }}</td>
+                        <td>
+                            <span class="estado-badge {{ 'estado-activo' if (c.estado_pago or '')|lower == 'pagado' else 'estado-inactivo' }}">
+                                {{ c.estado_pago or 'Pendiente' }}
+                            </span>
+                        </td>
+                        <td><strong>${{ "%.2f"|format(c.total|float) }} MXN</strong></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="sesion-info compras-vacia">
+                            Aún no tienes compras registradas. ¡Visita el <a href="{{ url_for('catalogo') }}">catálogo</a> para hacer tu primer pedido!
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

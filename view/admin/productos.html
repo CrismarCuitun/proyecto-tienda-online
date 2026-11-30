@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestionar Productos - Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="admin-page">
+    <div class="admin-wrapper">
+        <header class="admin-header">
+            <div>
+                <h2>Gestionar Productos</h2>
+                <p class="sesion-info">Catálogo de mujer separado por categorías</p>
+            </div>
+            <nav class="nav-links">
+                <a href="{{ url_for('admin_panel') }}" class="btn-nav">Panel Admin</a>
+                <a href="{{ url_for('catalogo') }}" class="btn-nav">Ver Catálogo</a>
+                <a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Cerrar sesión</a>
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alertas-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="admin-card">
+            <h3>Agregar nuevo producto</h3>
+            <form action="{{ url_for('admin_productos') }}" method="POST" class="form-grid-admin">
+                <input type="hidden" name="accion" value="crear">
+
+                <div class="input-group">
+                    <label for="id_producto">ID Producto (máx. 10)</label>
+                    <input type="text" id="id_producto" name="id_producto" maxlength="10" required placeholder="PRD_21">
+                </div>
+
+                <div class="input-group">
+                    <label for="nombre">Nombre</label>
+                    <input type="text" id="nombre" name="nombre" required placeholder="Blusa Satín">
+                </div>
+
+                <div class="input-group">
+                    <label for="id_categoria">ID Categoría</label>
+                    <input type="text" id="id_categoria" name="id_categoria" maxlength="10" placeholder="M_01, M_02 o M_03">
+                </div>
+
+                <div class="input-group">
+                    <label for="precio">Precio (MXN)</label>
+                    <input type="number" step="0.01" id="precio" name="precio" required placeholder="450.00">
+                </div>
+
+                <div class="input-group">
+                    <label for="stock">Stock</label>
+                    <input type="number" id="stock" name="stock" required placeholder="12">
+                </div>
+
+                <div class="input-group">
+                    <label for="descripcion">Descripción</label>
+                    <input type="text" id="descripcion" name="descripcion" placeholder="Descripción breve del producto">
+                </div>
+
+                <div class="form-actions-admin">
+                    <button type="submit" class="btn-login">Guardar producto</button>
+                </div>
+            </form>
+        </section>
+
+        {% if secciones_categorias %}
+            <div class="categorias-indice">
+                {% for sec in secciones_categorias %}
+                    <a href="#admin-cat-{{ sec.id_categoria }}" class="chip-categoria">
+                        {{ sec.nombre_categoria }} ({{ sec.productos|length }})
+                    </a>
+                {% endfor %}
+            </div>
+
+            {% for sec in secciones_categorias %}
+                <section id="admin-cat-{{ sec.id_categoria }}" class="categoria-seccion">
+                    <div class="categoria-encabezado">
+                        <h3>{{ sec.nombre_categoria }} ({{ sec.productos|length }})</h3>
+                        {% if sec.descripcion_categoria %}
+                            <p class="sesion-info">{{ sec.descripcion_categoria }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="tabla-responsive">
+                        <table class="tabla-admin productos-tabla">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre</th>
+                                    <th>Talla</th>
+                                    <th>Descripción / Color / Precio / Stock / Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for p in sec.productos %}
+                                    <tr>
+                                        <td><strong>{{ p.id_producto }}</strong></td>
+                                        <td>
+                                            <input type="text"
+                                                   name="nombre"
+                                                   value="{{ p.nombre }}"
+                                                   form="form-{{ p.id_producto }}"
+                                                   required
+                                                   aria-label="Nombre de {{ p.nombre }}"
+                                                   class="input-nombre-admin">
+                                            <div class="prod-desc-cell">{{ p.descripcion or '' }}</div>
+                                        </td>
+                                        <td>
+                                            {% if sec.id_categoria not in ['M_02', 'M_03'] and p.tallas %}
+                                                {% set tallas_limpias = p.tallas|reject('equalto', 'Unitalla')|list %}
+                                                {{ tallas_limpias|join(', ') if tallas_limpias else '-' }}
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td class="acciones-cell">
+                                            <form id="form-{{ p.id_producto }}" action="{{ url_for('admin_productos') }}" method="POST" class="fila-editar-form">
+                                                <input type="hidden" name="accion" value="actualizar">
+                                                <input type="hidden" name="id_producto" value="{{ p.id_producto }}">
+
+                                                <input type="text"
+                                                       name="descripcion"
+                                                       value="{{ p.descripcion or '' }}"
+                                                       placeholder="Descripción"
+                                                       class="input-desc">
+
+                                                <input type="text"
+                                                       name="color"
+                                                       value="{{ p.colores[0] if p.colores else '' }}"
+                                                       placeholder="Color"
+                                                       class="input-color">
+
+                                                <input type="number"
+                                                       step="0.01"
+                                                       name="precio"
+                                                       value="{{ '%.2f'|format(p.precio|float) }}"
+                                                       class="input-mini">
+
+                                                <input type="number"
+                                                       name="stock"
+                                                       value="{{ p.stock }}"
+                                                       class="input-mini">
+
+                                                <button type="submit" class="btn-accion btn-guardar">Actualizar</button>
+                                            </form>
+
+                                            <form action="{{ url_for('admin_productos') }}" method="POST" class="inline-form">
+                                                <input type="hidden" name="accion" value="eliminar">
+                                                <input type="hidden" name="id_producto" value="{{ p.id_producto }}">
+                                                <button type="submit" class="btn-accion btn-eliminar">Eliminar</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            {% endfor %}
+        {% else %}
+            <p class="sesion-info">No hay productos registrados todavía.</p>
+        {% endif %}
+    </div>
+</body>
+</html>

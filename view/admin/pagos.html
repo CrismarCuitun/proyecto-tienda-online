@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Pagos - Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="catalogo-page">
+    <div class="catalogo-wrapper">
+        <header class="catalogo-header">
+            <div class="catalogo-titulo">
+                <h2>Gestión de Pagos</h2>
+                <p class="sesion-info">Consulta y actualiza los registros de la tabla <strong>pagos</strong></p>
+            </div>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('admin_panel') }}" class="btn-nav">Panel Admin</a>
+                <a href="{{ url_for('admin_ventas') }}" class="btn-nav">Ventas</a>
+                <a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Cerrar sesión</a>
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alertas-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <table class="carrito-tabla">
+            <thead>
+                <tr>
+                    <th>ID Pago</th>
+                    <th>Cliente</th>
+                    <th>Método</th>
+                    <th>Fecha</th>
+                    <th>Estado pago</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pg in pagos %}
+                    <tr>
+                        <td><strong>{{ pg.idpagos }}</strong></td>
+                        <td>
+                            {{ pg.nombre_apellido or pg.cliente_idcliente }}
+                            <small class="sesion-info">(#{{ pg.cliente_idcliente }})</small>
+                        </td>
+                        <td>{{ pg.metodo_pago }}</td>
+                        <td>{{ pg.fecha_de_pago }}</td>
+                        <td>
+                            <form action="{{ url_for('admin_pagos') }}" method="POST" class="inline-form">
+                                <input type="hidden" name="idpagos" value="{{ pg.idpagos }}">
+                                <select name="estado_pago">
+                                    <option value="Pagado" {% if pg.estado_pago == 'Pagado' %}selected{% endif %}>Pagado</option>
+                                    <option value="Pendiente" {% if pg.estado_pago == 'Pendiente' %}selected{% endif %}>Pendiente</option>
+                                    <option value="Reembolsado" {% if pg.estado_pago == 'Reembolsado' %}selected{% endif %}>Reembolsado</option>
+                                </select>
+                                <button type="submit" class="btn-nav btn-primary">Guardar</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="sesion-info">No hay pagos registrados.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

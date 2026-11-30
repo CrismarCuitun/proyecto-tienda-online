@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirmación de Compra - Tienda Online</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="catalogo-page">
+    <div class="catalogo-wrapper">
+        <header class="catalogo-header">
+            <div class="catalogo-titulo">
+                <h2>¡Compra Confirmada!</h2>
+                <p class="sesion-info">
+                    Cliente: <strong>{{ session.get('user_nombre', 'Cliente') }}</strong> (#{{ session.get('user_id') }})
+                </p>
+            </div>
+            <nav class="nav-links">
+                <a href="{{ url_for('catalogo') }}" class="btn-nav">Seguir comprando</a>
+                <a href="{{ url_for('cliente_inicio') }}" class="btn-nav">Mi Cuenta</a>
+                <a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Cerrar sesión</a>
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alertas-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="comprobante-card">
+            <div class="comprobante-header">
+                <h3>Comprobante de pedido</h3>
+                <span class="sesion-info">Folio: <strong>{{ pedido.folio }}</strong></span>
+            </div>
+
+            <div class="comprobante-grid">
+                <div class="comprobante-dato">
+                    <span>Folio de venta</span>
+                    <strong>{{ pedido.folio }}</strong>
+                </div>
+                <div class="comprobante-dato">
+                    <span>ID de pago</span>
+                    <strong>{{ pedido.id_pago }}</strong>
+                </div>
+                <div class="comprobante-dato">
+                    <span>Método de pago</span>
+                    <strong>{{ pedido.metodo_pago }}</strong>
+                </div>
+                <div class="comprobante-dato">
+                    <span>Estado del pago</span>
+                    <strong>{{ pedido.estado_pago }}</strong>
+                </div>
+                <div class="comprobante-dato">
+                    <span>Total</span>
+                    <strong>${{ "%.2f"|format(pedido.total|float) }} MXN</strong>
+                </div>
+            </div>
+
+            {% if pedido.metodo_pago == "Transferencia SPEI" %}
+                <div class="instrucciones-pago">
+                    <strong>Instrucciones para Transferencia SPEI</strong>
+                    <p class="sesion-info comprobante-instruccion-texto">
+                        CLABE interbancaria: <strong>012180001234567890</strong><br>
+                        Referencia: <strong>{{ pedido.referencia }}</strong> · Monto: <strong>${{ "%.2f"|format(pedido.total|float) }} MXN</strong>
+                    </p>
+                </div>
+            {% elif pedido.metodo_pago == "OXXO" %}
+                <div class="instrucciones-pago">
+                    <strong>Instrucciones para pago en OXXO</strong>
+                    <p class="sesion-info comprobante-instruccion-texto">
+                        Presenta esta referencia en caja: <strong>{{ pedido.referencia }}</strong><br>
+                        Monto a pagar: <strong>${{ "%.2f"|format(pedido.total|float) }} MXN</strong>
+                    </p>
+                </div>
+            {% elif pedido.metodo_pago == "PayPal" %}
+                <div class="instrucciones-pago">
+                    <strong>Pago procesado con PayPal</strong>
+                    <p class="sesion-info comprobante-instruccion-texto">
+                        Tu pago por <strong>${{ "%.2f"|format(pedido.total|float) }} MXN</strong> quedó registrado con folio <strong>{{ pedido.folio }}</strong>.
+                    </p>
+                </div>
+            {% else %}
+                <div class="instrucciones-pago">
+                    <strong>Pago con tarjeta en línea</strong>
+                    <p class="sesion-info comprobante-instruccion-texto">
+                        Transacción registrada por <strong>${{ "%.2f"|format(pedido.total|float) }} MXN</strong> bajo el folio <strong>{{ pedido.folio }}</strong>.
+                    </p>
+                </div>
+            {% endif %}
+
+            <div class="comprobante-acciones">
+                <a href="{{ url_for('catalogo') }}" class="btn-comprar">Seguir comprando</a>
+                <a href="{{ url_for('cliente_inicio') }}" class="btn-nav">Ir a Mi Cuenta</a>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Ventas - Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="catalogo-page">
+    <div class="catalogo-wrapper">
+        <header class="catalogo-header">
+            <div class="catalogo-titulo">
+                <h2>Gestión de Ventas</h2>
+                <p class="sesion-info">Consulta pedidos y actualiza su estado en la tabla <strong>ventas</strong></p>
+            </div>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('admin_panel') }}" class="btn-nav">Panel Admin</a>
+                <a href="{{ url_for('admin_pagos') }}" class="btn-nav">Pagos</a>
+                <a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Cerrar sesión</a>
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alertas-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <table class="carrito-tabla ventas-tabla">
+            <thead>
+                <tr>
+                    <th>ID Venta</th>
+                    <th>Cliente</th>
+                    <th>Fecha</th>
+                    <th>Pago</th>
+                    <th>Total</th>
+                    <th>Estado pedido</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in ventas %}
+                    <tr>
+                        <td><strong>{{ v.idventas }}</strong></td>
+                        <td>
+                            {{ v.nombre_apellido or v.cliente_idcliente or 'Cliente' }}
+                            {% if v.cliente_idcliente %}
+                                <small class="sesion-info">(#{{ v.cliente_idcliente }})</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ v.fecha_pedido }}</td>
+                        <td>
+                            {{ v.metodo_pago or '-' }}
+                            {% if v.estado_pago %}
+                                <span class="badge-rol">{{ v.estado_pago }}</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>${{ "%.2f"|format(v.total|float) }} MXN</strong></td>
+                        <td>
+                            <form action="{{ url_for('admin_ventas') }}" method="POST" class="inline-form venta-estado-form">
+                                <input type="hidden" name="idventas" value="{{ v.idventas }}">
+                                <select name="estado_pedido" class="select-estado">
+                                    <option value="Confirmado" {% if v.estado_pedido == 'Confirmado' %}selected{% endif %}>Confirmado</option>
+                                    <option value="Enviado" {% if v.estado_pedido == 'Enviado' %}selected{% endif %}>Enviado</option>
+                                    <option value="Entregado" {% if v.estado_pedido == 'Entregado' %}selected{% endif %}>Entregado</option>
+                                    <option value="Cancelado" {% if v.estado_pedido == 'Cancelado' %}selected{% endif %}>Cancelado</option>
+                                </select>
+                                <button type="submit" class="btn-nav btn-primary">Guardar</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="sesion-info">Aún no hay ventas registradas.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

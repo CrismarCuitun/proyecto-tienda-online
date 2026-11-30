@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo de Productos - Tienda Online</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="catalogo-page">
+    <div class="catalogo-wrapper">
+        <header class="catalogo-header">
+            <div class="catalogo-titulo">
+                <h2>Catálogo de Productos</h2>
+                {% if session.get('user_id') %}
+                    <p class="sesion-info">
+                        Sesión activa: <strong>{{ session.get('user_nombre', 'Usuario') }}</strong>
+                        <span class="badge-rol">{{ session.get('user_rol', 'cliente') }}</span>
+                    </p>
+                {% else %}
+                    <p class="sesion-info">Explora nuestros productos disponibles</p>
+                {% endif %}
+            </div>
+
+            <nav class="nav-links">
+                {% if es_admin %}
+                    <a href="{{ url_for('admin_panel') }}" class="btn-nav btn-primary">Panel Admin</a>
+                    <a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Cerrar sesión</a>
+                {% elif session.get('user_id') %}
+                    <a href="{{ url_for('cliente_inicio') }}" class="btn-nav">Mi Cuenta</a>
+                    <a href="{{ url_for('ver_carrito') }}" class="btn-nav btn-primary">
+                        Carrito ({{ session.get('carrito', {})|length }})
+                    </a>
+                    <a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Cerrar sesión</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn-nav btn-primary">Iniciar sesión</a>
+                    <a href="{{ url_for('registro') }}" class="btn-nav">Registrarse</a>
+                {% endif %}
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alertas-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% if categorias_disponibles %}
+            <div class="categorias-indice">
+                <a href="{{ url_for('catalogo') }}" class="chip-categoria {% if not categoria_activa %}chip-activa{% endif %}">
+                    Todas
+                </a>
+                {% for cat in categorias_disponibles %}
+                    <a href="{{ url_for('catalogo', id_categoria=cat.id_categoria) }}"
+                       class="chip-categoria {% if categoria_activa == cat.id_categoria %}chip-activa{% endif %}">
+                        {{ cat.nombre_categoria }}
+                    </a>
+                {% endfor %}
+            </div>
+        {% elif secciones_categorias %}
+            <div class="categorias-indice">
+                {% for sec in secciones_categorias %}
+                    <a href="#cat-{{ sec.id_categoria }}" class="chip-categoria">
+                        {{ sec.nombre_categoria }} ({{ sec.productos|length }})
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if secciones_categorias %}
+            {% for sec in secciones_categorias %}
+                <section id="cat-{{ sec.id_categoria }}" class="categoria-seccion">
+                    <div class="categoria-encabezado">
+                        <h3>{{ sec.nombre_categoria }} ({{ sec.productos|length }})</h3>
+                        {% if sec.descripcion_categoria %}
+                            <p class="sesion-info">{{ sec.descripcion_categoria }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="productos-grid">
+                        {% for p in sec.productos %}
+                            {% set lista_archivos = p.imagenes if p.imagenes else [p.id_producto + '.jpg'] %}
+                            {% set urls_fotos = [] %}
+                            {% for arch in lista_archivos %}
+                                {% set _ = urls_fotos.append(url_for('static', filename='img/' + arch)) %}
+                            {% endfor %}
+                            {% set tiene_varias = (urls_fotos|length > 1) %}
+                            {% set es_bolso_mano = (p.id_producto == 'PRD_11' or (p.nombre and p.nombre|lower == 'bolso de mano')) %}
+
+                            <article class="producto-card">
+                                <div class="producto-thumb js-carrusel-card {% if tiene_varias %}tiene-segunda{% endif %}"
+                                     data-fotos='{{ urls_fotos|tojson }}'
+                                     data-indice="0">
+                                    <button type="button"
+                                            class="producto-thumb-btn js-ver-foto"
+                                            data-img="{{ urls_fotos[0] }}"
+                                            data-fotos='{{ urls_fotos|tojson }}'
+                                            data-nombre="{{ p.nombre }}"
+                                            data-desc="{{ p.descripcion or 'Sin descripción disponible.' }}"
+                                            data-precio="${{ '%.2f'|format(p.precio|float) }} MXN"
+                                            aria-label="Ver foto completa de {{ p.nombre }}">
+                                        <img src="{{ urls_fotos[0] }}"
+                                             alt="{{ p.nombre }}"
+                                             class="producto-img js-card-img"
+                                             onerror="this.style.display='none'; this.parentElement.style.display='none'; this.parentElement.nextElementSibling.style.display='flex';">
+                                    </button>
+                                    <span class="thumb-fallback">{{ p.nombre[:2]|upper }}</span>
+
+                                    {% if tiene_varias %}
+                                        <div class="carrusel-controles js-carrusel-controles tiene-segunda">
+                                            <button type="button" class="carrusel-flecha js-flecha-prev" aria-label="Foto anterior">&#8249;</button>
+                                            <button type="button" class="carrusel-flecha js-flecha-next" aria-label="Siguiente foto">&#8250;</button>
+                                            <div class="carrusel-dots">
+                                                {% for _ in urls_fotos %}
+                                                    <span class="carrusel-dot js-dot {% if loop.first %}activo{% endif %}"></span>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="producto-body">
+                                    <h4 class="producto-nombre">{{ p.nombre }}</h4>
+                                    <p class="producto-desc">{{ p.descripcion or 'Sin descripción disponible.' }}</p>
+
+                                    {% if es_admin %}
+                                        {% if (p.tallas and sec.id_categoria not in ['M_02', 'M_03']) or p.colores %}
+                                            <p class="producto-variantes">
+                                                {% if p.tallas and sec.id_categoria not in ['M_02', 'M_03'] %}
+                                                    {% set tallas_limpias = p.tallas|reject('equalto', 'Unitalla')|list %}
+                                                    {% if tallas_limpias %}
+                                                        <span>Talla: <strong>{{ tallas_limpias|join(', ') }}</strong></span>
+                                                    {% endif %}
+                                                {% endif %}
+                                                {% if p.colores %}
+                                                    <span>Color: <strong>{{ p.colores|join(', ') }}</strong></span>
+                                                {% endif %}
+                                            </p>
+                                        {% endif %}
+                                    {% else %}
+                                        {% if p.colores and sec.id_categoria not in ['M_03'] and not es_bolso_mano %}
+                                            <p class="producto-variantes">
+                                                <span>Color: <strong>{{ p.colores|join(', ') }}</strong></span>
+                                            </p>
+                                        {% endif %}
+                                    {% endif %}
+
+                                    <div class="producto-precio">${{ "%.2f"|format(p.precio|float) }} MXN</div>
+                                    <div class="producto-stock">Disponibles: {{ p.stock }}</div>
+                                </div>
+
+                                {% if es_admin %}
+                                    <div class="producto-acciones">
+                                        <a href="{{ url_for('admin_productos') }}#admin-cat-{{ sec.id_categoria }}" class="btn-nav btn-bloque">
+                                            Administrar producto
+                                        </a>
+                                    </div>
+                                {% else %}
+                                    <form action="{{ url_for('agregar_carrito', id_producto=p.id_producto) }}" method="POST" class="producto-acciones">
+                                        {% if sec.id_categoria == 'M_01' %}
+                                            <div class="variante-selector">
+                                                <label for="talla-{{ p.id_producto }}">Talla:</label>
+                                                <select id="talla-{{ p.id_producto }}" name="talla" class="select-variante">
+                                                    {% for t in ['CH', 'M', 'G'] %}
+                                                        <option value="{{ t }}" {% if p.tallas and p.tallas[0] == t %}selected{% endif %}>{{ t }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        {% elif es_bolso_mano %}
+                                            <div class="variante-selector">
+                                                <label for="color-{{ p.id_producto }}">Color:</label>
+                                                <select id="color-{{ p.id_producto }}" name="color" class="select-variante">
+                                                    {% for c in ['Blanco', 'Negro'] %}
+                                                        <option value="{{ c }}" {% if p.colores and p.colores[0]|lower == c|lower %}selected{% endif %}>{{ c }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        {% elif sec.id_categoria == 'M_03' %}
+                                            <div class="variante-selector">
+                                                <label for="color-{{ p.id_producto }}">Acabado:</label>
+                                                <select id="color-{{ p.id_producto }}" name="color" class="select-variante">
+                                                    {% for c in ['Dorado', 'Plateado'] %}
+                                                        <option value="{{ c }}" {% if p.colores and p.colores[0]|lower == c|lower %}selected{% endif %}>{{ c }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        {% endif %}
+
+                                        <button type="submit" class="btn-comprar" {% if p.stock <= 0 %}disabled{% endif %}>
+                                            {{ 'Agotado' if p.stock <= 0 else 'Agregar al carrito' }}
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endfor %}
+        {% else %}
+            <p class="sesion-info">No hay productos registrados en el catálogo.</p>
+        {% endif %}
+    </div>
+
+    <div id="modalFoto" class="modal-foto" role="dialog" aria-modal="true" aria-labelledby="modalFotoTitulo">
+        <div class="modal-foto-contenido">
+            <button type="button" id="cerrarModalFoto" class="modal-foto-cerrar" aria-label="Cerrar vista previa">&times;</button>
+            <img id="modalFotoImg" src="" alt="" class="modal-foto-img">
+            <div class="modal-foto-info">
+                <h3 id="modalFotoTitulo" class="modal-foto-titulo"></h3>
+                <p id="modalFotoDesc" class="modal-foto-desc"></p>
+                <div id="modalFotoPrecio" class="modal-foto-precio"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const modal = document.getElementById("modalFoto");
+            const modalImg = document.getElementById("modalFotoImg");
+            const modalTitulo = document.getElementById("modalFotoTitulo");
+            const modalDesc = document.getElementById("modalFotoDesc");
+            const modalPrecio = document.getElementById("modalFotoPrecio");
+            const btnCerrar = document.getElementById("cerrarModalFoto");
+
+            const mediaBox = document.createElement("div");
+            mediaBox.className = "modal-foto-media";
+            modalImg.parentNode.insertBefore(mediaBox, modalImg);
+            mediaBox.appendChild(modalImg);
+
+            const btnModalPrev = document.createElement("button");
+            btnModalPrev.type = "button";
+            btnModalPrev.className = "carrusel-flecha modal-flecha js-flecha-prev";
+            btnModalPrev.setAttribute("aria-label", "Foto anterior");
+            btnModalPrev.innerHTML = "&#8249;";
+
+            const btnModalNext = document.createElement("button");
+            btnModalNext.type = "button";
+            btnModalNext.className = "carrusel-flecha modal-flecha js-flecha-next";
+            btnModalNext.setAttribute("aria-label", "Siguiente foto");
+            btnModalNext.innerHTML = "&#8250;";
+
+            mediaBox.appendChild(btnModalPrev);
+            mediaBox.appendChild(btnModalNext);
+
+            let fotosModal = [];
+            let indiceModal = 0;
+
+            function parseFotos(raw) {
+                try {
+                    const arr = JSON.parse(raw || "[]");
+                    return Array.isArray(arr) ? arr : [];
+                } catch (_) {
+                    return [];
+                }
+            }
+
+            function setVistaTarjeta(thumb, nuevoIndice) {
+                const fotos = parseFotos(thumb.dataset.fotos);
+                if (fotos.length <= 1) return;
+
+                const idx = ((nuevoIndice % fotos.length) + fotos.length) % fotos.length;
+                thumb.dataset.indice = String(idx);
+
+                const srcElegida = fotos[idx];
+                const cardImg = thumb.querySelector(".js-card-img");
+                const triggerBtn = thumb.querySelector(".js-ver-foto");
+                const dots = thumb.querySelectorAll(".js-dot");
+
+                if (cardImg) cardImg.src = srcElegida;
+                if (triggerBtn) triggerBtn.dataset.img = srcElegida;
+                dots.forEach((dot, i) => dot.classList.toggle("activo", i === idx));
+            }
+
+            document.querySelectorAll(".js-carrusel-card").forEach((thumb) => {
+                const btnPrev = thumb.querySelector(".js-flecha-prev");
+                const btnNext = thumb.querySelector(".js-flecha-next");
+
+                if (btnPrev) {
+                    btnPrev.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        const actual = parseInt(thumb.dataset.indice || "0", 10);
+                        setVistaTarjeta(thumb, actual - 1);
+                    });
+                }
+
+                if (btnNext) {
+                    btnNext.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        const actual = parseInt(thumb.dataset.indice || "0", 10);
+                        setVistaTarjeta(thumb, actual + 1);
+                    });
+                }
+            });
+
+            function cargarFotoEnModal(srcObjetivo, respaldoSrc) {
+                modalImg.style.display = "block";
+                modalImg.onerror = function () {
+                    if (respaldoSrc && modalImg.src !== respaldoSrc) {
+                        modalImg.onerror = function () {
+                            modalImg.onerror = null;
+                            modalImg.style.display = "none";
+                        };
+                        modalImg.src = respaldoSrc;
+                    } else {
+                        modalImg.onerror = null;
+                        modalImg.style.display = "none";
+                    }
+                };
+                modalImg.src = srcObjetivo;
+            }
+
+            function renderModalFoto() {
+                if (!fotosModal.length) return;
+                const mostrarFlechas = fotosModal.length > 1;
+                btnModalPrev.style.display = mostrarFlechas ? "flex" : "none";
+                btnModalNext.style.display = mostrarFlechas ? "flex" : "none";
+                cargarFotoEnModal(fotosModal[indiceModal], fotosModal[0]);
+            }
+
+            function abrirModal(btn) {
+                const fotos = parseFotos(btn.dataset.fotos);
+                fotosModal = fotos.length ? fotos : [btn.dataset.img].filter(Boolean);
+                const idxActual = fotosModal.indexOf(btn.dataset.img);
+                indiceModal = idxActual >= 0 ? idxActual : 0;
+
+                modalImg.alt = btn.dataset.nombre || "";
+                modalTitulo.textContent = btn.dataset.nombre || "";
+                modalDesc.textContent = btn.dataset.desc || "";
+                modalPrecio.textContent = btn.dataset.precio || "";
+                renderModalFoto();
+                modal.classList.add("abierto");
+            }
+
+            btnModalPrev.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (fotosModal.length < 2) return;
+                indiceModal = (indiceModal - 1 + fotosModal.length) % fotosModal.length;
+                renderModalFoto();
+            });
+
+            btnModalNext.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (fotosModal.length < 2) return;
+                indiceModal = (indiceModal + 1) % fotosModal.length;
+                renderModalFoto();
+            });
+
+            function cerrarModal() {
+                modal.classList.remove("abierto");
+                modalImg.onerror = null;
+                modalImg.removeAttribute("src");
+                fotosModal = [];
+            }
+
+            document.querySelectorAll(".js-ver-foto").forEach((btn) => {
+                btn.addEventListener("click", () => abrirModal(btn));
+            });
+
+            btnCerrar.addEventListener("click", cerrarModal);
+
+            modal.addEventListener("click", (e) => {
+                if (e.target === modal) {
+                    cerrarModal();
+                }
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (!modal.classList.contains("abierto")) return;
+                if (e.key === "Escape") {
+                    cerrarModal();
+                } else if (e.key === "ArrowLeft" && fotosModal.length > 1) {
+                    indiceModal = (indiceModal - 1 + fotosModal.length) % fotosModal.length;
+                    renderModalFoto();
+                } else if (e.key === "ArrowRight" && fotosModal.length > 1) {
+                    indiceModal = (indiceModal + 1) % fotosModal.length;
+                    renderModalFoto();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

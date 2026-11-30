@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Cuenta - Cliente</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .panel-wrapper { max-width: 960px; margin: 40px auto; padding: 24px; background: #fff; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+        .badge-rol { background: #dbeafe; color: #1d4ed8; padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin-bottom: 24px; }
+        .card-box { border: 1px solid #e5e7eb; border-radius: 8px; padding: 18px; background: #f9fafb; }
+        .card-box h3 { margin-top: 0; margin-bottom: 8px; }
+        .btn-link { display: inline-block; margin-top: 10px; padding: 8px 14px; background: #2563eb; color: #fff; text-decoration: none; border-radius: 6px; font-size: 0.9rem; }
+        .btn-logout { padding: 8px 14px; background: #dc2626; color: #fff; text-decoration: none; border-radius: 6px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="panel-wrapper">
+        <div class="panel-header">
+            <div>
+                <h2>¡Hola, {{ session.get('user_nombre', 'Cliente') }}!</h2>
+                <p>ID de cliente: <strong>#{{ session.get('user_id', '-') }}</strong> · <span class="badge-rol">{{ session.get('user_rol', 'cliente') }}</span></p>
+            </div>
+            <a href="{{ url_for('logout') }}" class="btn-logout">Cerrar sesión</a>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" style="padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; background: #eff6ff; color: #1e3a8a;">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="cards-grid">
+            <div class="card-box">
+                <h3>Catálogo de productos</h3>
+                <p>Explora los productos disponibles y realiza tus compras.</p>
+                <a href="{{ url_for('catalogo') }}" class="btn-link">Ir al catálogo</a>
+            </div>
+
+            <div class="card-box">
+                <h3>Mis compras</h3>
+                <p>Revisa el historial de tus pedidos y estados de compra.</p>
+                <a href="{{ url_for('mis_compras') }}" class="btn-link">Ver mis compras</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

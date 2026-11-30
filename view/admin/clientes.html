@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Clientes - Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="catalogo-page">
+    <div class="catalogo-wrapper">
+        <header class="catalogo-header">
+            <div class="catalogo-titulo">
+                <h2>Clientes Registrados</h2>
+                <p class="sesion-info">Listado de cuentas en la tabla <strong>cliente</strong></p>
+            </div>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('admin_panel') }}" class="btn-nav">Panel Admin</a>
+                <a href="{{ url_for('admin_productos') }}" class="btn-nav">Productos</a>
+                <a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Cerrar sesión</a>
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alertas-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <table class="carrito-tabla clientes-tabla">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                    <th>Teléfono</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in clientes %}
+                    <tr>
+                        <td><strong>{{ c.id_cliente }}</strong></td>
+                        <td>{{ c.nombre_apellido }}</td>
+                        <td>{{ c.email }}</td>
+                        <td>{{ c.telefono or '-' }}</td>
+                        <td><span class="badge-rol">{{ c.rol }}</span></td>
+                        <td>
+                            <span class="estado-badge {{ 'estado-activo' if c.activo else 'estado-inactivo' }}">
+                                {{ 'Activo' if c.activo else 'Inactivo' }}
+                            </span>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="sesion-info">No hay clientes registrados.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

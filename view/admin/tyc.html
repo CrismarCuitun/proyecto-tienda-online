@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tallas y Colores (TyC) - Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="catalogo-page">
+    <div class="catalogo-wrapper">
+        <header class="catalogo-header">
+            <div class="catalogo-titulo">
+                <h2>Gestión de Tallas y Colores (TyC)</h2>
+                <p class="sesion-info">Administra la tabla <strong>tyc</strong></p>
+            </div>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('admin_panel') }}" class="btn-nav">Panel Admin</a>
+                <a href="{{ url_for('admin_productos') }}" class="btn-nav">Productos</a>
+                <a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Cerrar sesión</a>
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alertas-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+<section class="admin-form-box">
+            <h3>Agregar registro TyC</h3>
+            <form action="{{ url_for('admin_tyc') }}" method="POST" class="admin-grid-form">
+                <input type="hidden" name="accion" value="crear">
+
+                <div class="input-group">
+                    <label for="id_TyC">ID TyC (máx. 10)</label>
+                    <input type="text" id="id_TyC" name="id_TyC" maxlength="10" required placeholder="Ej. TYC_01">
+                </div>
+
+                <div class="input-group">
+                    <label for="id_producto">ID Producto</label>
+                    <input type="text" id="id_producto" name="id_producto" required placeholder="Ej. PROD_01">
+                </div>
+
+                <div class="input-group">
+                    <label for="talla">Talla</label>
+                    <input type="text" id="talla" name="talla" maxlength="20" required placeholder="Ej. M, L, CH">
+                </div>
+
+                <div class="input-group">
+                    <label for="color">Color</label>
+                    <input type="text" id="color" name="color" maxlength="50" required placeholder="Ej. Negro">
+                </div>
+
+                <div class="input-group">
+                    <label for="stock">Stock</label>
+                    <input type="number" min="0" id="stock" name="stock" required placeholder="15">
+                </div>
+
+                <div class="input-group">
+                    <label for="total">Total (MXN)</label>
+                    <input type="number" step="0.01" min="0" id="total" name="total" required placeholder="250.00">
+                </div>
+
+                <div class="admin-form-submit">
+                    <button type="submit" class="btn-comprar">Guardar TyC</button>
+                </div>
+            </form>
+        </section>
+
+        <table class="carrito-tabla">
+            <thead>
+                <tr>
+                    <th>ID TyC</th>
+                    <th>ID Producto</th>
+                    <th>Talla</th>
+                    <th>Color</th>
+                    <th>Stock</th>
+                    <th>Total</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in registros_tyc %}
+                    <tr>
+                        <td><strong>{{ item.id_TyC }}</strong></td>
+                        <td>{{ item.id_producto }}</td>
+                        <td>{{ item.talla }}</td>
+                        <td>{{ item.color }}</td>
+                        <td>{{ item.stock }}</td>
+                        <td>${{ "%.2f"|format(item.total|float) }} MXN</td>
+                        <td>
+                            <form action="{{ url_for('admin_tyc') }}" method="POST" class="inline-form" onsubmit="return confirm('¿Eliminar este registro TyC?');">
+                                <input type="hidden" name="accion" value="eliminar">
+                                <input type="hidden" name="id_TyC" value="{{ item.id_TyC }}">
+                                <button type="submit" class="btn-nav btn-logout">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="sesion-info">No hay registros en tyc.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

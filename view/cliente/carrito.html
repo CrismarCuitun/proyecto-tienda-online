@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Carrito - Tienda Online</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="catalogo-page">
+    <div class="catalogo-wrapper">
+        <header class="catalogo-header">
+            <div class="catalogo-titulo">
+                <h2>Mi Carrito de Compras</h2>
+                <p class="sesion-info">
+                    Cliente: <strong>{{ session.get('user_nombre', 'Cliente') }}</strong> (#{{ session.get('user_id') }})
+                </p>
+            </div>
+            <nav class="nav-links">
+                <a href="{{ url_for('catalogo') }}" class="btn-nav">Seguir comprando</a>
+                <a href="{{ url_for('cliente_inicio') }}" class="btn-nav">Mi Cuenta</a>
+                <a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Cerrar sesión</a>
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alertas-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% if items %}
+            <table class="carrito-tabla">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Precio</th>
+                        <th>Cantidad</th>
+                        <th>Subtotal</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr>
+                            <td class="carrito-producto-cell">
+                                <div class="carrito-item-info">
+                                    {% if item.imagen %}
+                                        <img src="{{ url_for('static', filename='img/' ~ item.imagen) }}"
+                                             alt="{{ item.nombre }}"
+                                             class="carrito-miniatura"
+                                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <div class="carrito-miniatura-placeholder" style="display: none;">Sin foto</div>
+                                    {% else %}
+                                        <div class="carrito-miniatura-placeholder">Sin foto</div>
+                                    {% endif %}
+
+                                    <div class="carrito-item-detalles">
+                                        <strong class="carrito-item-nombre">{{ item.nombre }}</strong>
+
+                                        <div class="carrito-variantes">
+                                            {% if item.id_categoria == 'M_01' and item.talla and item.talla != 'Unitalla' %}
+                                                <span class="carrito-badge">Talla: <strong>{{ item.talla }}</strong></span>
+                                            {% endif %}
+
+                                            {% if item.color %}
+                                                <span class="carrito-badge">Color: <strong>{{ item.color }}</strong></span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>${{ "%.2f"|format(item.precio) }} MXN</td>
+                            <td>{{ item.cantidad }}</td>
+                            <td>${{ "%.2f"|format(item.subtotal) }} MXN</td>
+                            <td>
+                                <form action="{{ url_for('quitar_carrito', id_producto=item.id_producto) }}" method="POST">
+                                    <button type="submit" class="btn-nav btn-logout">Quitar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="carrito-resumen">
+                <h3>Total a pagar: ${{ "%.2f"|format(total) }} MXN</h3>
+                <form action="{{ url_for('finalizar_compra') }}" method="POST" class="carrito-pago-form">
+                    <label for="metodo_pago">Método de pago:</label>
+                    <select id="metodo_pago" name="metodo_pago" onchange="actualizarMetodoPago()" required>
+                        <option value="Tarjeta">Tarjeta de crédito / débito</option>
+                        <option value="Transferencia SPEI">Transferencia SPEI</option>
+                        <option value="PayPal">PayPal</option>
+                        <option value="OXXO">Pago en OXXO</option>
+                    </select>
+                    <button type="submit" class="btn-comprar">Confirmar compra</button>
+
+                    <div id="pago_tarjeta" class="detalle-pago-box">
+                        <strong>Pago con tarjeta en línea</strong>
+                        <div class="detalle-pago-campos">
+                            <input type="text" id="titular_tarjeta" name="titular_tarjeta" placeholder="Nombre del titular" maxlength="80">
+                            <input type="text" id="numero_tarjeta" name="numero_tarjeta" placeholder="Número de tarjeta (16 dígitos)" maxlength="16" inputmode="numeric">
+                            <input type="text" id="vencimiento_tarjeta" name="vencimiento_tarjeta" placeholder="MM/AA" maxlength="5" style="width: 90px;">
+                            <input type="password" id="cvv_tarjeta" name="cvv_tarjeta" placeholder="CVV" maxlength="4" style="width: 80px;" inputmode="numeric">
+                        </div>
+                        <p class="pago-nota">Simulación de pago en línea para el proyecto (no se almacenan datos sensibles).</p>
+                    </div>
+
+                    <div id="pago_spei" class="detalle-pago-box" style="display: none;">
+                        <strong>Transferencia bancaria (SPEI)</strong>
+                        <p class="pago-nota">
+                            CLABE interbancaria: <strong>012180001234567890</strong><br>
+                            Referencia sugerida: <strong>{{ session.get('user_id', 'CLIENTE') }}</strong> · Monto: <strong>${{ "%.2f"|format(total) }} MXN</strong>.
+                        </p>
+                    </div>
+
+                    <div id="pago_paypal" class="detalle-pago-box" style="display: none;">
+                        <strong>Pago con PayPal</strong>
+                        <p class="pago-nota">
+                            Al confirmar la compra se registrará tu pedido bajo PayPal por <strong>${{ "%.2f"|format(total) }} MXN</strong>.
+                        </p>
+                    </div>
+
+                    <div id="pago_oxxo" class="detalle-pago-box" style="display: none;">
+                        <strong>Referencia de pago en OXXO</strong>
+                        <p class="pago-nota">
+                            Presenta la referencia al confirmar tu pedido y paga <strong>${{ "%.2f"|format(total) }} MXN</strong> en tienda.
+                        </p>
+                    </div>
+                </form>
+            </div>
+        {% else %}
+            <p class="sesion-info">Tu carrito está vacío por ahora.</p>
+            <a href="{{ url_for('catalogo') }}" class="btn-nav btn-primary">Ir al catálogo</a>
+        {% endif %}
+    </div>
+
+    <script>
+        function actualizarMetodoPago() {
+            const select = document.getElementById("metodo_pago");
+            if (!select) return;
+
+            const metodo = select.value;
+            const boxTarjeta = document.getElementById("pago_tarjeta");
+            const boxSpei = document.getElementById("pago_spei");
+            const boxPaypal = document.getElementById("pago_paypal");
+            const boxOxxo = document.getElementById("pago_oxxo");
+
+            if (boxTarjeta) boxTarjeta.style.display = (metodo === "Tarjeta") ? "block" : "none";
+            if (boxSpei) boxSpei.style.display = (metodo === "Transferencia SPEI") ? "block" : "none";
+            if (boxPaypal) boxPaypal.style.display = (metodo === "PayPal") ? "block" : "none";
+            if (boxOxxo) boxOxxo.style.display = (metodo === "OXXO") ? "block" : "none";
+
+            const camposTarjeta = ["titular_tarjeta", "numero_tarjeta", "vencimiento_tarjeta", "cvv_tarjeta"];
+            camposTarjeta.forEach((id) => {
+                const input = document.getElementById(id);
+                if (input) {
+                    input.required = (metodo === "Tarjeta");
+                }
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", actualizarMetodoPago);
+    </script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categorías - Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="catalogo-page">
+    <div class="catalogo-wrapper">
+        <header class="catalogo-header">
+            <div class="catalogo-titulo">
+                <h2>Gestión de Categorías</h2>
+                <p class="sesion-info">Administra la tabla <strong>categoria</strong></p>
+            </div>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('admin_panel') }}" class="btn-nav">Panel Admin</a>
+                <a href="{{ url_for('admin_productos') }}" class="btn-nav">Productos</a>
+                <a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Cerrar sesión</a>
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alertas-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="admin-form-box">
+            <h3>Nueva categoría</h3>
+            <form action="{{ url_for('admin_categorias') }}" method="POST" class="admin-grid-form">
+                <input type="hidden" name="accion" value="crear">
+
+                <div class="input-group">
+                    <label for="id_categoria">ID Categoría (máx. 10)</label>
+                    <input type="text" id="id_categoria" name="id_categoria" maxlength="10" required placeholder="Ej. CAT_01">
+                </div>
+
+                <div class="input-group">
+                    <label for="nombre_categoria">Nombre de categoría</label>
+                    <input type="text" id="nombre_categoria" name="nombre_categoria" maxlength="50" required placeholder="Ej. Ropa casual">
+                </div>
+
+                <div class="input-group">
+                    <label for="descripcion_categoria">Descripción</label>
+                    <input type="text" id="descripcion_categoria" name="descripcion_categoria" placeholder="Descripción de la categoría">
+                </div>
+
+                <div class="admin-form-submit">
+                    <button type="submit" class="btn-comprar">Guardar categoría</button>
+                </div>
+            </form>
+        </section>
+
+        <table class="carrito-tabla">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cat in categorias %}
+                    <tr>
+                        <td><strong>{{ cat.id_categoria }}</strong></td>
+                        <td>{{ cat.nombre_categoria }}</td>
+                        <td>{{ cat.descripcion_categoria or '-' }}</td>
+                        <td>
+                            <form action="{{ url_for('admin_categorias') }}" method="POST" class="inline-form" onsubmit="return confirm('¿Eliminar esta categoría?');">
+                                <input type="hidden" name="accion" value="eliminar">
+                                <input type="hidden" name="id_categoria" value="{{ cat.id_categoria }}">
+                                <button type="submit" class="btn-nav btn-logout">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4" class="sesion-info">No hay categorías registradas.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
